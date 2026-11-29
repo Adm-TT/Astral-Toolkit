@@ -70,34 +70,6 @@
                 }
             }
         ],
-        "./astral_toolkit/core/paths.py": [
-            {
-                "code": "reportInvalidStringEscapeSequence",
-                "range": {
-                    "startColumn": 52,
-                    "endColumn": 54,
-                    "lineCount": 1
-                }
-            }
-        ],
-        "./astral_toolkit/crafting/goals.py": [
-            {
-                "code": "reportGeneralTypeIssues",
-                "range": {
-                    "startColumn": 53,
-                    "endColumn": 57,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 25,
-                    "endColumn": 26,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./astral_toolkit/contracts/crafting/materials.py": [
             {
                 "code": "reportOptionalOperand",
@@ -121,6 +93,16 @@
                 "code": "reportArgumentType",
                 "range": {
                     "startColumn": 23,
+                    "endColumn": 54,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./astral_toolkit/core/paths.py": [
+            {
+                "code": "reportInvalidStringEscapeSequence",
+                "range": {
+                    "startColumn": 52,
                     "endColumn": 54,
                     "lineCount": 1
                 }
@@ -1204,6 +1186,24 @@
                 "range": {
                     "startColumn": 8,
                     "endColumn": 14,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./astral_toolkit/tasks/inventory/goal_stock.py": [
+            {
+                "code": "reportGeneralTypeIssues",
+                "range": {
+                    "startColumn": 53,
+                    "endColumn": 57,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportArgumentType",
+                "range": {
+                    "startColumn": 25,
+                    "endColumn": 26,
                     "lineCount": 1
                 }
             }

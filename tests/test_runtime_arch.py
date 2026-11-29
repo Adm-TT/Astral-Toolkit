@@ -1806,11 +1806,9 @@ def _reaches_up_into_tasks(source, pkg):
 def test_crafting_reaches_up_into_tasks_only_where_listed():
     """crafting 在 tasks 下层，不该反过来导入 tasks（目录迁移章程：兼容只许有明确调用者和删除批次），只许减不许加：
     acquire 往上调物品搜索（Q1）、商店查询（Q2）、掉落查询（Q3a）那三条临时边，Q3b 把 acquire 搬进 catalog_queries 时删了；
-    goals → tasks.trade 是老的，目标业务这轮不动。字符串导入（__import__ / import_module）本项目的模块、
+    goals → tasks.trade 那条 2026-11-30 新库存 PR1 删了（要读写库存的几块挪到 tasks/inventory/goal_stock），现在一处都不许有。字符串导入（__import__ / import_module）本项目的模块、
     裸 import astral_toolkit 再走属性一律算（见 _reaches_up_into_tasks），免得绕过这条。"""
-    allowed = {
-        "goals.py": {"astral_toolkit.tasks.trade", "astral_toolkit.tasks.trade.trade"},
-    }
+    allowed = {}
     seen, sneaky = {}, []
     for path in sorted((_ROOT / "crafting").rglob("*.py")):
         rel = path.relative_to(_ROOT / "crafting").as_posix()

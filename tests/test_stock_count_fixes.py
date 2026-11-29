@@ -8,8 +8,9 @@ from tests import minipytest as pytest
 
 from astral_toolkit import bootstrap
 from astral_toolkit.app import bus
-from astral_toolkit.crafting import goals, stockplaces
+from astral_toolkit.crafting import stockplaces
 from astral_toolkit.tasks import count as count_task, stock as stock_task
+from astral_toolkit.tasks.inventory import goal_stock
 from astral_toolkit.trade.models import StockKey, StockLine
 from tests import count_helpers
 from tests.bootstrap_helpers import bind_for_test
@@ -86,7 +87,7 @@ def test_submit_preserves_new_review_after_interleaved_finish(
 def test_alias_names_merge_by_matched_stock_keys(monkeypatch, tmp_path):
     t = _context(monkeypatch, tmp_path, [("eye", "unknown", "A", 5)])
     monkeypatch.setattr(
-        goals,
+        goal_stock,
         "resolve_all",
         lambda t, en, zh: ["eye", "unused"] if en == "Alias" else ["eye"],
     )
@@ -116,7 +117,7 @@ def test_alias_names_keep_distinct_matches_quality_and_units(monkeypatch, tmp_pa
         ],
     )
     ids = {"one": ["eye", "unused"], "two": ["vp"], "quality": ["eye"], "scu": ["eye"]}
-    monkeypatch.setattr(goals, "resolve_all", lambda t, en, zh: ids[en])
+    monkeypatch.setattr(goal_stock, "resolve_all", lambda t, en, zh: ids[en])
     rv = count_task._count_review(
         "A",
         {
@@ -136,7 +137,7 @@ def test_partial_stock_overlap_refuses_without_writing(monkeypatch, tmp_path):
         monkeypatch, tmp_path, [("eye", "unknown", "A", 5), ("vp", "unknown", "A", 7)]
     )
     monkeypatch.setattr(
-        goals,
+        goal_stock,
         "resolve_all",
         lambda t, en, zh: ["eye"] if en == "one" else ["eye", "vp"],
     )
@@ -401,9 +402,9 @@ def test_real_catalog_english_name_wins_over_shared_label(monkeypatch, tmp_path)
         1: {**_item("Yormandi Eye", 2), "zh": "shared-label"},
         2: {**_item("Vanduul Plating", 4), "zh": "shared-label"},
     }
-    assert goals.resolve_all(t, "Yormandi Eye", "shared-label") == ["eye"]
+    assert goal_stock.resolve_all(t, "Yormandi Eye", "shared-label") == ["eye"]
     # 中文别名带出来的 eye 不是同一件（它在汉化包里有自己的中文名）：目标、入库都不算它（2026-11-08 不信记错的中文名）
-    assert goals.resolve_all(t, "Vanduul Plating", "shared-label") == ["vp"]
+    assert goal_stock.resolve_all(t, "Vanduul Plating", "shared-label") == ["vp"]
     rv = count_task._count_review("A", items)
     assert [(r["en"], r["book"], r["game"]) for r in rv["rows"]] == [
         ("Yormandi Eye", 5, 2),
@@ -587,14 +588,16 @@ def test_goals_do_not_trust_a_chinese_alias_on_another_item(monkeypatch, tmp_pat
     )
     t.catalog.add_alias("bat", "德美科 轻机枪")
     t.catalog.add_alias("ref", "塔兰导电石原矿")
-    assert goals.resolve_all(t, "Demeco LMG", "德美科 轻机枪") == []
-    assert goals.resolve_all(t, "Taranite (Raw)", "塔兰导电石原矿") == [
+    assert goal_stock.resolve_all(t, "Demeco LMG", "德美科 轻机枪") == []
+    assert goal_stock.resolve_all(t, "Taranite (Raw)", "塔兰导电石原矿") == [
         "local:塔兰导电石原矿"
     ]
-    assert goals.resolve_all(t, "Demeco LMG Battery (100 cap)", "德美科 轻机枪") == [
-        "bat"
-    ]
-    assert goals.ensure_item(t, "Demeco LMG", "德美科 轻机枪") == "local:Demeco LMG"
+    assert goal_stock.resolve_all(
+        t, "Demeco LMG Battery (100 cap)", "德美科 轻机枪"
+    ) == ["bat"]
+    assert (
+        goal_stock.ensure_item(t, "Demeco LMG", "德美科 轻机枪") == "local:Demeco LMG"
+    )
 
 
 def test_other_english_names_only_vouch_for_same_named_entries(monkeypatch, tmp_path):
@@ -695,7 +698,7 @@ def test_real_catalog_same_item_alias_merges_despite_extra_local_candidate(
     t = _context(monkeypatch, tmp_path, [("eye", "unknown", "A", 5)])
     t.catalog.add_alias("eye", "Eye Alias")
     t.catalog.upsert([Item("local:Eye Alias", "Eye Alias")])
-    assert goals.resolve_all(t, "Eye Alias") == ["eye", "local:Eye Alias"]
+    assert goal_stock.resolve_all(t, "Eye Alias") == ["eye", "local:Eye Alias"]
     rv = count_task._count_review(
         "A", {1: _item("Yormandi Eye", 2), 2: _item("Eye Alias", 4)}
     )
@@ -854,11 +857,11 @@ def test_real_catalog_local_stock_alias_merges_with_official_name(
         1: {**_item("Yormandi Eye", 2), "zh": "共享名称"},
         2: {**_item("Eye Alias", 4), "zh": "共享名称"},
     }
-    assert set(goals.resolve_all(t, "Yormandi Eye", "共享名称")) == {
+    assert set(goal_stock.resolve_all(t, "Yormandi Eye", "共享名称")) == {
         "eye",
         "local:Yormandi Eye",
     }
-    assert set(goals.resolve_all(t, "Eye Alias", "共享名称")) == {
+    assert set(goal_stock.resolve_all(t, "Eye Alias", "共享名称")) == {
         "eye",
         "local:Yormandi Eye",
         "local:Eye Alias",

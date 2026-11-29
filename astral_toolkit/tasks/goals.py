@@ -17,6 +17,7 @@ try:
 except ImportError:
     from ..crafting import goals as G
 
+from .inventory import goal_stock as GS
 from ..crafting.crafting import by_key, effect, laser_total, material_zh, slot_zh
 from ..trade.console import SOURCE_ZH
 
@@ -84,7 +85,7 @@ def goal_short(force=False):
     m = {}
     try:
         if G.load():
-            for t in G.plan(trade())["shortfall"]:
+            for t in GS.plan(trade())["shortfall"]:
                 for k in {_gkey(t["en"]), _gkey(t["zh"])} - {""}:
                     m[k] = t
     except Exception:
@@ -165,7 +166,7 @@ def where_to_get(en):
 
 def _goals_view():
     t = trade()
-    p = G.plan(t)
+    p = GS.plan(t)
     p["last_location"] = t.db.get("last_location", "")
     # 「去哪弄」那句由维科洛的展示层写（目录迁移收尾 2026-11-07）：用例层调展示层是目标冻结期留的例外，
     # 门禁 test_only_goals_shell_imports_crafting_presenters 里单独放着；目标换新实现时把 tip 挪进目标页的展示层，
@@ -218,7 +219,7 @@ def goals():
 def goal_finish_preview(id=""):
     """目标「做完了」之前先看要扣哪些材料（做一次的量）"""
     try:
-        takes, short = G.finish_takes(trade(), id)
+        takes, short = GS.finish_takes(trade(), id)
     except ValueError as e:
         return {"error": str(e)}
     g = next((x for x in G.load() if x["id"] == id), {})
@@ -243,7 +244,7 @@ def goal_finish(id=""):
     """目标「做完了」：从库存扣掉做一次用掉的材料（库存页的记录里能撤销），次数减一，最后一次做完就删掉这个目标"""
     _SHORT["t"] = 0.0
     try:
-        r = G.finish(trade(), id)
+        r = GS.finish(trade(), id)
     except ValueError as e:
         return {"error": str(e)}
     out = _goals_view()
@@ -278,7 +279,7 @@ def goal_stock_add(en="", zh="", qty=0, unit="", quality="", location=""):
     """目标页里直接入库（交易库里没有的材料自动建成本地物品）"""
     _SHORT["t"] = 0.0
     try:
-        G.add_stock(
+        GS.add_stock(
             trade(), en, zh, qty, unit, quality, _place_for(location), source="目标"
         )
     except ValueError as e:
@@ -289,7 +290,7 @@ def goal_stock_add(en="", zh="", qty=0, unit="", quality="", location=""):
 def goal_prices():
     """还差的东西在玩家市场（UEX / SCM）上最便宜多少钱，合计大概要花多少（同时查，结果缓存）"""
     t = trade()
-    todo = G.plan(t)["shortfall"]
+    todo = GS.plan(t)["shortfall"]
 
     def one(x):
         try:

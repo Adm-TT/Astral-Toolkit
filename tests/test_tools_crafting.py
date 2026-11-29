@@ -190,6 +190,7 @@ def test_goal_shortage_marked_everywhere(monkeypatch):
         trade as t_trade,
     )
     from astral_toolkit.crafting import goals as G
+    from astral_toolkit.tasks.inventory import goal_stock as GS
 
     gold = {
         "en": "Gold",
@@ -211,7 +212,7 @@ def test_goal_shortage_marked_everywhere(monkeypatch):
     }
     monkeypatch.setattr(G, "load", lambda: [{"id": "x"}])
     monkeypatch.setattr(
-        G, "plan", lambda t=None, goals=None: {"goals": [], "shortfall": [gold, tung]}
+        GS, "plan", lambda t=None, goals=None: {"goals": [], "shortfall": [gold, tung]}
     )
     _v = lambda: None  # noqa: E731
     for _m in (t_count, t_goals, t_stock, t_trade):

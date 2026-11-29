@@ -13,6 +13,8 @@ from typing import Any
 
 # ---------------------------------------------------------------- 依赖：交易库、别的任务
 # 2026-10-30 重构阶段 1：交易库和物品/矿物搜索直接用 tasks.trade 的（以前经 services 转发），出错不再吞掉。
+from .inventory import goal_stock as GS
+from .inventory.legacy import backend
 from .trade import trade, item_search, mineral_search
 
 
@@ -82,7 +84,7 @@ def _place_of(location):
 def _all_batches(t):
     """全部库存记录（新的在前）：每笔的类型、时间、内容（移库写「从 → 到」，改品质写「旧 → 新」）、备注、涉及的地点和物品"""
     batches = []
-    for r in t.inventory.history():
+    for r in backend(t).history():
         if not batches or batches[-1]["batch"] != r["batch_id"]:
             mode = r["mode"]
             batches.append(
@@ -229,22 +231,21 @@ def _row_value(prices, item_id, qkey, ukey, raw):
 def stock():
     """库存页：每一行（地点、仓位、类别、最后变动、目标占用、不给目标用、估值）、左边的地点树（带仓位）、当前位置、最近记录"""
     from ..crafting import stockplaces as SP
-    from ..crafting import goals as G
     from ..trade.names import has_chinese
 
     t = trade()
     custom = list(t.db.get("stock_custom_places", []) or [])
     bins = _bins(t)
-    changed = t.inventory.last_changes()
-    reserved = G.reserved_keys(t)
+    changed = backend(t).last_changes()
+    reserved = GS.reserved_keys(t)
     from ..crafting.crafting import craft_text
 
     try:
-        crafts = t.inventory.craft_map()
+        crafts = backend(t).craft_map()
     except Exception:
         crafts = {}
     try:
-        alloc = G.plan(t).get("alloc", {})
+        alloc = GS.plan(t).get("alloc", {})
     except Exception:
         alloc = {}
     prices = _price_index(t)
@@ -265,7 +266,7 @@ def stock():
             }
         return groups[label]
 
-    for line in t.inventory.list_stock():
+    for line in backend(t).list_stock():
         k = line.key
         place, b, p = _place_of(k.location)
         g = group(place, p)
@@ -284,7 +285,7 @@ def stock():
             qty, unit = scu_amount(qty, unit), "SCU"
         elif unit == "unit":
             unit = "个"
-        lk = G.lot_key(k.item_id, k.quality, k.location, k.unit)
+        lk = GS.lot_key(k.item_id, k.quality, k.location, k.unit)
         a = alloc.get(lk) or {}
         value = _row_value(prices, k.item_id, k.quality, k.unit, line.quantity)
         if value:
@@ -445,7 +446,6 @@ def _raw_amount(qty, ukey, allow_zero=False):
 def stock_add(id="", qty=1, quality="", location=""):
     """按交易库里的物品 id 入库。矿物的 qty 是 SCU（存成 uSCU，和库存页、F6 同一行），别的按个（以前一律按个，矿会多出一行单位不对的）"""
     _invalidate_short()
-    from ..crafting import goals as G
     from ..trade.console import ore_item
 
     t = trade()
@@ -458,7 +458,7 @@ def stock_add(id="", qty=1, quality="", location=""):
         location = _place_for(location)
         unit = "SCU" if ore_item(item) else "个"
         with t.db.connection():  # 预览和确认放进同一个事务：中间别的线程写一笔，这笔新增不会白白报「库存已经变化」
-            G.add_stock(t, item.name, "", qty, unit, quality, location, item_id=id)
+            GS.add_stock(t, item.name, "", qty, unit, quality, location, item_id=id)
     except ValueError as e:
         return {"error": str(e)}
     return stock()
@@ -490,7 +490,6 @@ def stock_add_named(
     从联想里点选的会带上 en / zh / kind，直接用，不再猜；矿物默认按 SCU，其他默认按个；交易库里没有的自动建成本地物品。
     位置：地点列表里的用标准中文名，别的记成自己的地点；source：从哪录的（库存页 / F8 / 物品查询）"""
     _invalidate_short()
-    from ..crafting import goals as G
 
     name = (name or "").strip()
     if en:
@@ -534,7 +533,7 @@ def stock_add_named(
             for x in craft:
                 x["q"] = max(0, min(1000, int(float(x["q"]))))
             quality = round(sum(x["q"] for x in craft) / len(craft))
-        G.add_stock(
+        GS.add_stock(
             trade(),
             en,
             zh,
@@ -615,7 +614,7 @@ def stock_set_quality(id="", qkey="", location="", ukey="", quality="", note="")
     if newq == qkey:
         return stock()
     try:
-        t.inventory.requality(StockKey(id, qkey, location, ukey), newq, note=note)
+        backend(t).requality(StockKey(id, qkey, location, ukey), newq, note=note)
     except ValueError as e:
         return {"error": str(e)}
     return stock()
@@ -624,7 +623,7 @@ def stock_set_quality(id="", qkey="", location="", ukey="", quality="", note="")
 def stock_undo(batch=""):
     _invalidate_short()
     try:
-        trade().inventory.undo(batch)
+        backend(trade()).undo(batch)
     except ValueError as e:
         msg = str(e)
         if "负数" in msg:
@@ -645,7 +644,7 @@ def stock_out(id="", qkey="", location="", ukey="", qty="", reason="", note=""):
     """出库：卖了、用掉、交了维科洛……（qty 按这一行显示的单位：SCU 或 个）"""
     _invalidate_short()
     try:
-        trade().inventory.out(
+        backend(trade()).out(
             _row_key(id, qkey, location, ukey),
             _raw_amount(qty, ukey),
             reason=reason,
@@ -661,7 +660,7 @@ def stock_set_qty(id="", qkey="", location="", ukey="", qty="", note=""):
     """改数量：在游戏里数完直接改成实际数（可以改成 0）"""
     _invalidate_short()
     try:
-        trade().inventory.set_quantity(
+        backend(trade()).set_quantity(
             _row_key(id, qkey, location, ukey),
             _raw_amount(qty, ukey, allow_zero=True),
             note=note,
@@ -682,13 +681,13 @@ def stock_move(id="", qkey="", location="", ukey="", qty="", to="", note="", bin
             _raw_amount(qty, ukey)
             if str(qty or "").strip()
             else next(
-                (l.quantity for l in trade().inventory.list_stock() if l.key == key),  # noqa: E741
+                (l.quantity for l in backend(trade()).list_stock() if l.key == key),  # noqa: E741
                 0,  # noqa: E741
             )
         )  # noqa: E741
         if not n:
             raise ValueError("此行库存已变更，需刷新")
-        trade().inventory.move(key, dest, n, note=note, source="库存页")
+        backend(trade()).move(key, dest, n, note=note, source="库存页")
     except ValueError as e:
         return {"error": str(e)}
     out = stock()
@@ -701,9 +700,7 @@ def stock_relocate(location="", to="", bin=None):
     _invalidate_short()
     try:
         dest = _place_for(to, bin)
-        n = trade().inventory.relocate(
-            location, dest, note=f"归位：{location} → {dest}"
-        )
+        n = backend(trade()).relocate(location, dest, note=f"归位：{location} → {dest}")
     except ValueError as e:
         return {"error": str(e)}
     out = stock()
@@ -770,9 +767,9 @@ def _move_bin(t, place, old, new, note):
 
     n = sum(
         _place_of(line.key.location)[:2] == (place, old)
-        for line in t.inventory.list_stock()
+        for line in backend(t).list_stock()
     )
-    t.inventory.normalize_locations(
+    backend(t).normalize_locations(
         lambda loc: (
             SP.join_loc(place, new) if _place_of(loc)[:2] == (place, old) else None
         ),
@@ -837,7 +834,7 @@ def stock_bin_delete(place="", name="") -> dict[str, Any]:
             meta = bins.get(place) or {}
             if not any(x["name"] == name for x in meta.get("bins", [])) and not any(
                 _place_of(l.key.location)[:2] == (place, name)
-                for l in t.inventory.list_stock()  # noqa: E741
+                for l in backend(t).list_stock()  # noqa: E741
             ):  # noqa: E741
                 return {"error": "未找到此仓位"}
             n = _move_bin(
@@ -856,17 +853,16 @@ def stock_bin_delete(place="", name="") -> dict[str, Any]:
 
 def stock_reserve(id="", qkey="", location="", ukey="", on=True):
     """这一行「不给目标用」（比如留着卖的）：目标不算它；再点一次取消"""
-    from ..crafting import goals as G
 
     _invalidate_short()
     t = trade()
-    keys = list(t.db.get(G.RESERVED, []) or [])
-    k = G.lot_key(id, qkey, location, ukey)
+    keys = list(t.db.get(GS.RESERVED, []) or [])
+    k = GS.lot_key(id, qkey, location, ukey)
     if on and k not in keys:
         keys.append(k)
     if not on:
         keys = [x for x in keys if x != k]
-    t.db.set(G.RESERVED, keys)
+    t.db.set(GS.RESERVED, keys)
     return stock()
 
 
@@ -926,7 +922,7 @@ def stock_prices():
 
     t = trade()
     todo = {}
-    for line in t.inventory.list_stock():
+    for line in backend(t).list_stock():
         k = line.key
         if k.quality.startswith("exact:"):
             todo[(k.item_id, quality_group(k.quality[6:]))] = True

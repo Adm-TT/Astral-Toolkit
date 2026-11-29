@@ -1,5 +1,6 @@
 """目标：库存联动维科洛兑换 / 制造，算还差多少"""
 
+from astral_toolkit.tasks.inventory import goal_stock as GS
 from astral_toolkit.trade.console import Trade
 from astral_toolkit.trade.models import Item, StockKey, StockLine
 
@@ -36,7 +37,7 @@ def test_wikelo_goal_shortfall(monkeypatch, tmp_path):
         tmp_path, [("vp", "unknown", "Area18", 1), ("vm", "unknown", "Lorville", 5)]
     )
     G.add("wikelo", "TheCollector_BigBooma")  # 剜度装甲板 2、剜度金属 2、爆破筒发射器 1
-    g = G.plan(t)["goals"][0]
+    g = GS.plan(t)["goals"][0]
     rows = {r["en"]: r for r in g["rows"]}
     assert (
         rows["Vanduul Plating"]["have"] == 1 and rows["Vanduul Plating"]["short"] == 1
@@ -45,7 +46,7 @@ def test_wikelo_goal_shortfall(monkeypatch, tmp_path):
     assert not g["done"] and 0 < g["progress"] < 1
     # 次数改成 3：数量都 ×3
     G.update(g["id"], times=3)
-    rows = {r["en"]: r for r in G.plan(t)["goals"][0]["rows"]}
+    rows = {r["en"]: r for r in GS.plan(t)["goals"][0]["rows"]}
     assert rows["Vanduul Metal"]["need"] == 6 and rows["Vanduul Metal"]["short"] == 1
 
 
@@ -66,7 +67,7 @@ def test_quality_gate_and_priority(monkeypatch, tmp_path):
         ],
     )
     G.add("craft", "Metamaterial Test #146", 2)  # 要 钛 4、Riccite 4、眼 8
-    p = G.plan(t)
+    p = GS.plan(t)
     rows = {r["en"]: r for r in p["goals"][0]["rows"]}
     assert (
         rows["Titanium"]["have"] == 3 and rows["Titanium"]["short"] == 1
@@ -78,11 +79,11 @@ def test_quality_gate_and_priority(monkeypatch, tmp_path):
     import pytest
 
     with pytest.raises(ValueError):  # 品质填错被拒：不留下空的本地物品
-        G.stock_line(t, "Zzqx Test Thing", "测试物", 1, "个", "abc", "Area18")
+        GS.stock_line(t, "Zzqx Test Thing", "测试物", 1, "个", "abc", "Area18")
     assert t.catalog.get("local:Zzqx Test Thing") is None
     for bad in ("inf", "nan", float("inf"), float("nan")):  # 数量 inf / nan 被拒
         with pytest.raises(ValueError, match="数量不对"):
-            G.stock_line(t, "Titanium", "", bad, "SCU", "", "Area18")
+            GS.stock_line(t, "Titanium", "", bad, "SCU", "", "Area18")
     assert rows["Riccite"]["short"] == 2 and rows["Yormandi Eye"]["short"] == 4
     short = {x["en"]: x["short"] for x in p["shortfall"]}
     assert short == {"Titanium": 1, "Riccite": 2, "Yormandi Eye": 4}
@@ -117,7 +118,7 @@ def test_missing_goal_and_bad_input(monkeypatch, tmp_path):
             }
         ]
     )
-    assert G.plan(t)["goals"][0]["missing"]
+    assert GS.plan(t)["goals"][0]["missing"]
 
 
 def test_shared_stock_goes_by_priority(monkeypatch, tmp_path):
@@ -127,12 +128,12 @@ def test_shared_stock_goes_by_priority(monkeypatch, tmp_path):
     G.add("wikelo", "TheCollector_BigBooma")  # 要 2
     G.add("wikelo", "TheCollector_GMNI_LMG")  # 要 5
     vm = lambda g: next(r for r in g["rows"] if r["en"] == "Vanduul Metal")  # noqa: E731
-    a, b = G.plan(t)["goals"]
+    a, b = GS.plan(t)["goals"]
     assert vm(a)["have"] == 2 and vm(b)["have"] == 4 and vm(b)["short"] == 1
     G.update(G.load()[1]["id"], move=-1)  # LMG 挪到前面
-    b, a = G.plan(t)["goals"]
+    b, a = GS.plan(t)["goals"]
     assert vm(b)["have"] == 5 and vm(a)["have"] == 1 and vm(a)["short"] == 1
-    total = {x["en"]: x["short"] for x in G.plan(t)["shortfall"]}
+    total = {x["en"]: x["short"] for x in GS.plan(t)["shortfall"]}
     assert total["Vanduul Metal"] == 1
 
 
@@ -143,11 +144,11 @@ def test_add_stock_from_goal_page(monkeypatch, tmp_path):
     G.add(
         "craft", "Metamaterial Test #146"
     )  # 钛 2 SCU ≥900、Riccite 2 SCU ≥800、眼 4 个
-    G.add_stock(t, "Titanium", "钛", "1.25", "SCU", "950", "ARC-L1")
-    G.add_stock(t, "Titanium", "钛", 0.75, "SCU", "910", "ARC-L1")
-    G.add_stock(t, "Riccite", "愈金", 5, "SCU", "700", "Area18")  # 品质不够
-    G.add_stock(t, "Yormandi Eye", "约曼迪之眼", 4, "个", "", "Area18")
-    rows = {r["en"]: r for r in G.plan(t)["goals"][0]["rows"]}
+    GS.add_stock(t, "Titanium", "钛", "1.25", "SCU", "950", "ARC-L1")
+    GS.add_stock(t, "Titanium", "钛", 0.75, "SCU", "910", "ARC-L1")
+    GS.add_stock(t, "Riccite", "愈金", 5, "SCU", "700", "Area18")  # 品质不够
+    GS.add_stock(t, "Yormandi Eye", "约曼迪之眼", 4, "个", "", "Area18")
+    rows = {r["en"]: r for r in GS.plan(t)["goals"][0]["rows"]}
     assert rows["Titanium"]["have"] == 2 and rows["Titanium"]["short"] == 0
     assert rows["Riccite"]["have"] == 0 and rows["Riccite"]["short"] == 2
     assert rows["Yormandi Eye"]["short"] == 0
@@ -155,11 +156,11 @@ def test_add_stock_from_goal_page(monkeypatch, tmp_path):
     import pytest
 
     with pytest.raises(ValueError):
-        G.add_stock(
+        GS.add_stock(
             t, "Yormandi Eye", "", 1.5, "个", "", "Area18"
         )  # 按个记的不能有小数
     with pytest.raises(ValueError):
-        G.add_stock(
+        GS.add_stock(
             t, "Titanium", "", 0.0000001, "SCU", "", "Area18"
         )  # 不到 1 uSCU（1.6.37 起按 uSCU 记）
 
@@ -257,14 +258,14 @@ def test_units_uscu_and_migration(monkeypatch, tmp_path):
         trade as t_trade,
     )
 
-    G = _setup(monkeypatch, tmp_path)
+    _setup(monkeypatch, tmp_path)
     t = Trade(tmp_path / "db", providers=[])
     _v = lambda: t  # noqa: E731
     for _m in (t_count, t_goals, t_stock, t_trade):
         monkeypatch.setattr(_m, "trade", _v)
-    G.add_stock(t, "Taranite", "塔兰导电石", "0.495", "SCU", "925", "新巴贝奇")
-    G.add_stock(t, "Taranite", "塔兰导电石", "5000", "uSCU", "925", "新巴贝奇")
-    G.add_stock(t, "CryoPod", "冷冻舱", 35, "个", "0", "新巴贝奇")
+    GS.add_stock(t, "Taranite", "塔兰导电石", "0.495", "SCU", "925", "新巴贝奇")
+    GS.add_stock(t, "Taranite", "塔兰导电石", "5000", "uSCU", "925", "新巴贝奇")
+    GS.add_stock(t, "CryoPod", "冷冻舱", 35, "个", "0", "新巴贝奇")
     rows = {r["id"]: r for r in t_stock.stock()["rows"]}
     tar = next(r for i, r in rows.items() if "Taranite" in i)
     assert (tar["qty"], tar["unit"], tar["raw"], tar["ukey"]) == (
@@ -277,11 +278,11 @@ def test_units_uscu_and_migration(monkeypatch, tmp_path):
     import pytest
 
     with pytest.raises(ValueError):
-        G.add_stock(t, "Taranite", "", "1.5", "uSCU", "", "A")  # uSCU 要整数
+        GS.add_stock(t, "Taranite", "", "1.5", "uSCU", "", "A")  # uSCU 要整数
     # 目标：要 0.5 SCU，有 0.495 SCU 不够（以前 0.01 精度会存成 0.50，以为够了）
     t2 = Trade(tmp_path / "db2", providers=[])
-    G.add_stock(t2, "Titanium", "钛", "0.495", "SCU", "950", "A")
-    lots = G.stock_lots(t2)
+    GS.add_stock(t2, "Titanium", "钛", "0.495", "SCU", "950", "A")
+    lots = GS.stock_lots(t2)
     assert abs(sum(l[3] for ls in lots.values() for l in ls) - 0.495) < 1e-9  # noqa: E741
     # 旧的 cSCU 记录：换算 ×10000，换算前备份数据库，旧批次还能撤销
     t3 = Trade(tmp_path / "db3", providers=[])
@@ -789,9 +790,9 @@ def test_stock_bins_reserve_ledger_and_values(monkeypatch, tmp_path):
     )
     sell = next(x for x in d["rows"] if x["bin"] == "卖的")
     assert sell["reserved"] and sell["goal_qty"] == 0
-    assert G.stock_lots(t) and all(
+    assert GS.stock_lots(t) and all(
         l[2] != sell["location"]
-        for ls in G.stock_lots(t).values()
+        for ls in GS.stock_lots(t).values()
         for l in ls  # noqa: E741
     )  # noqa: E741
     d = t_stock.stock_reserve(
@@ -893,7 +894,7 @@ def test_goal_finish_deducts_stock(monkeypatch, tmp_path):
     assert "不足" in t_goals.goal_finish(id=gid)["error"]
     for r in reqs:
         a = r["alts"][0]
-        G.add_stock(
+        GS.add_stock(
             t, a["en"], a["zh"], round(a["qty"] * 2, 6), "SCU", 1000, "新巴贝奇"
         )
     p = t_goals.goal_finish_preview(id=gid)
@@ -1113,7 +1114,6 @@ def test_where_to_get_calls_material_source(monkeypatch):
 def test_goals_view_tip_written_by_presenter(monkeypatch):
     """目标页「去哪弄」：where_to_get 给事实，tasks/goals 调 app/presenters/wikelo.source_text 写成一句
     （目录迁移收尾）；还差的行和总缺口都写，不差的行不写，查不到写空字符串"""
-    from astral_toolkit.crafting import goals as G
     from astral_toolkit.tasks import goals as T
 
     class _Trade:
@@ -1121,7 +1121,7 @@ def test_goals_view_tip_written_by_presenter(monkeypatch):
 
     monkeypatch.setattr(T, "trade", lambda: _Trade())
     monkeypatch.setattr(
-        G,
+        GS,
         "plan",
         lambda t: {
             "goals": [

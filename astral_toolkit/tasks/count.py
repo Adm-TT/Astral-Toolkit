@@ -15,6 +15,8 @@ API = {}
 
 
 # ---------------------------------------------------------------- 依赖（2026-10-30 重构阶段 3：不再经 services 转发）
+from .inventory import goal_stock as GS  # noqa: E402
+from .inventory.legacy import backend  # noqa: E402
 from ..trade.inspector import (  # noqa: E402
     _read_tooltip,  # noqa: F401
     tooltip_row,  # noqa: F401
@@ -244,11 +246,11 @@ def _count_review(place, items):
 
     t = trade()
     rev = (
-        t.inventory.revision()
+        backend(t).revision()
     )  # 先记版本号再读账：读账这会儿别处写了，确认时才查得出来（二审 2026-10-28）
     book = [
         l
-        for l in t.inventory.list_stock()  # noqa: E741
+        for l in backend(t).list_stock()  # noqa: E741
         if _place_of(l.key.location)[0] == place  # noqa: E741
     ]  # noqa: E741
     used, rows = set(), []
@@ -257,7 +259,7 @@ def _count_review(place, items):
     # （各槽品质只留第一组的——库存还不分变体，见待做 #10；复审 2026-10-28）
     merged = {}
     for v in items.values():
-        ids = frozenset(G.resolve_all(t, v["en"], v["zh"]))
+        ids = frozenset(GS.resolve_all(t, v["en"], v["zh"]))
         qkey = "unknown" if v["quality"] is None else f"exact:{int(v['quality'])}"
         ukey = G.USCU if v["unit"] == "SCU" else "unit"
         # 当前地点没库存不代表它和另一个物品同名：英文明确对应的真实目录身份不能丢。
@@ -293,7 +295,7 @@ def _count_review(place, items):
             # 中文的）要 matching.alias_ok 认是同一件，或者和英文名带出来的哪件同名（旧英文别名只挂在本地副本上、
             # 本地副本和正式物品同名），才并。以前按中文别名直接并：目录里只有电池、电池挂着轻机枪的中文名（F8 以前
             # 模糊配上时记的）时，盘轻机枪 1 会把电池的 20 并进来，确认后电池剩 1（待做 125，老大 2026-11-08）
-            by_en = set(G.resolve_all(t, en, "")) if en else set()
+            by_en = set(GS.resolve_all(t, en, "")) if en else set()
             same_names = {_fold(it.name) for iid in by_en if (it := t.catalog.get(iid))}
             kept = frozenset(
                 by_en
@@ -349,7 +351,7 @@ def _count_review(place, items):
         else:
             # 账上没有、要新入库时记到哪件下面：认定的那几件里 resolve_all 排最前的（能查价的在前）；
             # 一件都没认定就留空，确认时照英文名建本地物品，不再按中文名去找（待做 125）
-            order = [i for i in G.resolve_all(t, en, v["zh"]) if i in ids]
+            order = [i for i in GS.resolve_all(t, en, v["zh"]) if i in ids]
             pick = order[0] if order else min(ids, key=_id_order, default=None)
             merged[k] = ({**v, "item_id": pick}, lines)
     for (_, qkey, ukey, _identity), (v, lines) in merged.items():
@@ -440,7 +442,6 @@ def count_state():
 def count_apply(zero=None):
     """确认对账：看到的按游戏里的数改；zero：账上有、这轮没看到、要清零的行（[[物品, 品质, 位置, 单位], …]）"""
     count = _need_count()
-    from ..crafting import goals as G
     from ..trade.models import StockKey
 
     # 先拿走：连点两下「确认」第二下直接提示没有待确认的
@@ -469,7 +470,7 @@ def count_apply(zero=None):
             if not keys:  # 账上没有：入库
                 # 记到对账时认定的那件下面；没认定的照英文名找或建本地物品，不按中文名去找（中文别名可能记错在
                 # 变体上，新库存会记到变体的 id 下，待做 125）
-                key, n = G.stock_line(
+                key, n = GS.stock_line(
                     t,
                     r["en"],
                     "" if r["en"] else r["zh"],
@@ -486,7 +487,7 @@ def count_apply(zero=None):
             if r.get("craft"):
                 crafts.append((keys[0].item_id, keys[0].quality, r["craft"]))
             # 好几个仓位都有：多出来的记在第一个仓位；少了的从各仓位依次扣（审查 2026-10-28：以前只扣第一个、不够就截成 0，总数对不上）
-            qs = [t.inventory._quantity_of(k) for k in keys]
+            qs = [backend(t).quantity_of(k) for k in keys]
             total, target = sum(qs), r["raw_game"]
             if target >= total:
                 put(keys[0], qs[0] + (target - total))
@@ -503,9 +504,7 @@ def count_apply(zero=None):
         for m in rv["missing"]:
             if tuple(m["key"]) in want:
                 put(StockKey(*m["key"]), 0)
-        t.inventory.apply_count(
-            list(targets.items()), rv.get("revision"), source="盘点"
-        )
+        backend(t).apply_count(list(targets.items()), rv.get("revision"), source="盘点")
     except ValueError as e:  # 一行都没改：库存变过了要重新盘；别的错把这轮对账放回去
         count.publish_review(restore=rv if "重新盘点" not in str(e) else None)
         return {"error": str(e)}
@@ -514,7 +513,7 @@ def count_apply(zero=None):
         raise
     for iid, q, slots in crafts:  # 制造品各槽品质：不是库存数，批次写完再记
         try:
-            t.inventory.set_craft(iid, q, slots)
+            backend(t).set_craft(iid, q, slots)
         except Exception:
             pass
     # take_review 已消费旧对账；提交期间另一轮可能收尾，不清掉它的新对账。

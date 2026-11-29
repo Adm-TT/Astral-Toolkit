@@ -722,6 +722,7 @@ def test_scan_view_lots_by_quality(monkeypatch):
         trade as t_trade,
     )
     from astral_toolkit.crafting import goals as G
+    from astral_toolkit.tasks.inventory import goal_stock as GS
 
     tung = {
         "en": "Tungsten",
@@ -734,7 +735,7 @@ def test_scan_view_lots_by_quality(monkeypatch):
     }
     monkeypatch.setattr(G, "load", lambda: [{"id": "x"}])
     monkeypatch.setattr(
-        G, "plan", lambda t=None, goals=None: {"goals": [], "shortfall": [tung]}
+        GS, "plan", lambda t=None, goals=None: {"goals": [], "shortfall": [tung]}
     )
     _v = lambda: None  # noqa: E731
     for _m in (t_count, t_goals, t_stock, t_trade):
