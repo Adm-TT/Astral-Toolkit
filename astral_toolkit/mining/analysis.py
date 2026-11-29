@@ -1,26 +1,27 @@
 """采矿结果计算（运行结构 RT-B1 / RT-B2，架构稿 §10.2 第 1、2 步）：一块石头的读数 + 输入 → 不可变结果。
 
 只做计算：本模块不 import 线程 / 时钟 / 文件 / 设置 / 数据库 / UI，也不 import 读全局表的 laser / data / refinery。
-外部事实由 tasks/mining.py 在一轮开始时取好，作为值从 MiningInputs 进来。排版在 app/presenters/mining.py。"""
+外部事实由 tasks/mining.py 在一轮开始时取好，作为值从 MiningInputs 进来。排版在 app/presenters/mining.py。
+结果的值类型（Rank、MiningResult 等）在 contracts/mining_result.py（2026-11-29 挪去，界面层从那里拿）。"""
 
 from collections import defaultdict
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from enum import Enum
 from types import MappingProxyType
 from typing import Any
 
+from ..contracts.mining_result import (
+    CompGroup,
+    CompSub,
+    HighLot,
+    MiningResult,
+    PlanFacts,
+    Rank,
+    RefineOption,
+)
 from .quality import tier_of
 
 INERT = "Inert Materials"
-
-
-class Rank(Enum):
-    """同一种矿有几种品质时，这一份排第几"""
-
-    HIGH = "high"
-    MID = "mid"
-    LOW = "low"
 
 
 def freeze(value):
@@ -61,84 +62,6 @@ class MiningInputs:
     goals_complete: (
         bool  # 目标查询没有中途出错（出错时 goal_targets 只有前几条，悬浮窗不写目标行）
     )
-
-
-@dataclass(frozen=True)
-class RefineOption:
-    method_zh: str
-    station_zh: str
-    value: float
-    scu: float
-    fee: float
-    hours: float
-    bonus: str
-    yields: tuple  # ((矿中文名, 精炼后 SCU), …)，只有产出大于 0 的
-
-
-@dataclass(frozen=True)
-class PlanFacts:
-    heads: str
-    short: str
-    summary: str
-    ratio: float
-    breakable: bool
-    comfortable: bool
-    throttle: float | None  # 破不开时 None
-    gadget_label: str  # 不贴工具时空
-
-
-@dataclass(frozen=True)
-class HighLot:
-    """同一种矿有几种品质时，品质最高的那份"""
-
-    zh: str
-    q: Any
-    scu: float | None
-    low_q: Any  # 同种矿最低品质那份的品质
-
-
-@dataclass(frozen=True)
-class CompSub:
-    q: Any  # 没认出来 None
-    pct: float
-    high: bool
-
-
-@dataclass(frozen=True)
-class CompGroup:
-    zh: str | None  # 惰性物质 None
-    inert: bool
-    pct: float
-    subs: tuple  # (CompSub, …)，品质从高到低，没认出来的排最后
-
-
-@dataclass(frozen=True)
-class MiningResult:
-    rock: str
-    mass: Any
-    resistance: Any
-    instability: Any
-    difficulty: str
-    total_scu: Any
-    cut: bool
-    at: str
-    minerals: tuple  # ((中文名, 英文名, SCU), …)
-    refine: tuple  # (RefineOption, …)
-    sell: tuple  # ((矿中文名, 收购城市或 None), …)
-    lots: tuple  # 成分表每一份，见 lots()
-    inert_pct: float | None  # 惰性物质占比；不到 0.5% 不值得提，为 None
-    high_lots: tuple  # (HighLot, …)
-    composition: (
-        tuple  # (CompGroup, …)，同一种矿合在一起，惰性物质排最后、其余占比大的在前
-    )
-    lot_refined: tuple  # 和 lots 一一对应：这一份精炼后的 SCU（未取整），没算的 None
-    craft: tuple
-    craft_mats: tuple
-    goals: tuple
-    goal_lines: (
-        tuple  # 悬浮窗要写的目标行；目标查询中途出错时为空（goals 里可能已有前几条）
-    )
-    plans: tuple  # (PlanFacts, …)
 
 
 def minerals_of(scan):
