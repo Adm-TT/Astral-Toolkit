@@ -4,7 +4,7 @@
 import time
 from collections.abc import Mapping
 
-from ...mining.analysis import MiningResult, PlanFacts, Rank
+from ...contracts.mining_result import MiningResult, PlanFacts, Rank
 
 RANK_ZH = {Rank.HIGH: "高品质", Rank.MID: "中等品质", Rank.LOW: "低品质"}
 

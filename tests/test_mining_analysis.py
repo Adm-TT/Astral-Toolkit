@@ -5,9 +5,9 @@ from typing import Any
 
 from types import MappingProxyType
 
+from astral_toolkit.contracts.mining_result import Rank
 from astral_toolkit.mining.analysis import (
     MiningInputs,
-    Rank,
     analyze,
     freeze,
     lots,
