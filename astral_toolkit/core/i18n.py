@@ -109,6 +109,14 @@ def mineral_zh(en: str):
     return _tables(False)[1].get(en, en)
 
 
+def material_zh(name: str) -> str:
+    """制造材料的中文名：先查制造的物品译名表，没有就按矿物名翻。制造和采矿（自造矿头的材料槽）共用，
+    2026-11-30 从 crafting/crafting.py 挪来，采矿不再为它引用制造"""
+    from ..contracts.crafting.labels import ITEM_ZH
+
+    return ITEM_ZH.get(name) or mineral_zh(name)
+
+
 # ---------------------------------------------------------------- 精炼方式、站点、城市的中文名
 
 

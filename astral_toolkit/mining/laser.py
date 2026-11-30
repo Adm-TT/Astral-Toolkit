@@ -66,10 +66,14 @@ def head_blueprint(key):
     h = HEADS.get(key)
     if not h:
         return None
-    try:
-        from ..crafting.crafting import blueprints
+    try:  # 蓝图直接从游戏数据库取（和制造读的是同一份），采矿不为它引用制造
+        from .. import gamedata
 
-        bps = [b for b in blueprints() if b.get("t") == "mininglaser"]
+        bps = [
+            b
+            for b in gamedata.crafting.catalog().data["blueprints"]
+            if b.get("t") == "mininglaser"
+        ]
     except Exception:
         return None
     name, size = h["name"].lower(), f"size{h['size']}"
@@ -89,8 +93,8 @@ def craft_slots(key):
     bp = head_blueprint(key)
     if not bp:
         return ()
-    from ..crafting.crafting import material_zh
     from ..contracts.crafting.labels import slot_zh
+    from ..core.i18n import material_zh
     from ..contracts.crafting.quality import group_mods
 
     out = []

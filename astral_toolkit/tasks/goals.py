@@ -18,7 +18,8 @@ except ImportError:
     from ..crafting import goals as G
 
 from .inventory import goal_stock as GS
-from ..crafting.crafting import by_key, effect, laser_total, material_zh, slot_zh
+from ..core.i18n import material_zh
+from ..crafting.crafting import by_key, effect, laser_total, slot_zh
 from ..trade.console import SOURCE_ZH
 
 

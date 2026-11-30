@@ -47,7 +47,7 @@ def requirements(goal):
                 }
             )
     else:
-        from .crafting import material_zh
+        from ..core.i18n import material_zh
 
         for slot, opts, _mods in src["slots"]:
             alts = [
