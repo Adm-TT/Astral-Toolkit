@@ -33,7 +33,6 @@ PAGES: dict[str, dict[str, tuple[str, tuple[str, ...]]]] = {
                 "craft_detail",
                 "craft_stats",
                 "craft_effect",
-                "craft_mix",
             ),
         ),
         "wikelo": (READY, ("wikelo_search", "wikelo_detail")),

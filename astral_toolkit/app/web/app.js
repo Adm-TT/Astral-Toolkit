@@ -1087,9 +1087,7 @@ PAGES.craft = () => {
     <div class="row" id="ccats" style="margin-top:12px;flex-wrap:wrap;gap:6px"></div>
     <div class="row" id="cfil" style="margin-top:10px;gap:10px"></div>
     <div class="split" style="margin-top:14px"><div><p class="muted" id="ccount" style="margin:0 0 6px"></p><div class="list" id="clist"></div>
-      <button class="btn small" id="cmore" style="margin-top:8px;display:none">加载更多</button></div><div id="cout" class="sticky"></div></div>
-    ${mixHTML()}`;
-  mixInit();
+      <button class="btn small" id="cmore" style="margin-top:8px;display:none">加载更多</button></div><div id="cout" class="sticky"></div></div>`;
   $("#cq").value = f.q; $("#cun").checked = f.unlocked;
   let shown = 0, batch = 0, busy = false;      // batch：筛选一变就换一批，晚回来的旧请求直接丢掉
   const sel = (id, label, items, val) => items.length > 1 || val
@@ -1151,7 +1149,6 @@ async function showCraft(key, btn) {
     bindSlots($("#cslots"), d.slots, (qs) => craftStatsDraw($("#cstats"), d.key, qs));
     $("#cout").querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => slotsPreset($("#cslots"), d.slots, b.dataset.preset)));
     craftStatsDraw($("#cstats"), d.key, slotQualities($("#cslots")));
-    mixPresets(d.mix || []);
   } catch (e) { $("#cout").innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
 }
 // ---- 材料槽位卡片（制造页和目标页共用）：材料、用量、最低品质、品质滑块 + 数字框，底下即时显示这一槽的属性变化
@@ -1220,65 +1217,6 @@ function statsTableHTML(st) {
     ${hasBase ? "" : `<p class="faint" style="font-size:12px;margin:6px 0 0">暂无基础属性数据，仅显示材料带来的变化</p>`}`;
 }
 
-// ---------------------------------------------------------------- 混料计算器
-// 同一种材料投几箱不同品质：成品这一项的品质 = 按 SCU 加权平均。只要过线的东西用低料打底、补最少的高料；
-// 也能算几箱合成一箱后的品质（开工后立刻取消，材料按混合后的品质整箱退回——当前版本的行为，先小量试）
-function mixHTML() {
-  return `<div class="panel" id="mix" style="margin-top:18px">
-    <h3 style="margin:0 0 4px">混料计算器</h3>
-    <p class="muted" style="margin:0 0 12px">成品品质 = 各箱材料「品质 × 投入量」之和 ÷ 总投入量。
-      只需达到门槛时（例如电源品质 900 增加一格能量），先投入低品质材料，再补充最少的高品质材料。不填目标品质时，计算多箱合并后的品质。</p>
-    <div id="mixpre" class="row" style="margin-bottom:10px"></div>
-    <div class="row">
-      <label class="field">所需 SCU<input class="input" id="mneed" size="7" placeholder="0.14"></label>
-      <label class="field">件数<input class="input" id="mcount" size="3" value="1"></label>
-      <label class="field">目标品质<input class="input" id="mtarget" size="6" placeholder="900"></label>
-      <label class="field">余量<input class="input" id="mmargin" size="3" value="2"></label>
-    </div>
-    <h3 style="margin:14px 0 6px;font-size:14px">现有材料（每箱一行）</h3>
-    <div id="mboxes"></div>
-    <div class="row" style="margin-top:8px"><button class="btn" id="madd">添加一箱</button><button class="btn primary" id="mgo">计算</button></div>
-    <div id="mout" style="margin-top:12px"></div></div>`;
-}
-function mixBoxRow(q = "", s = "") {
-  return `<div class="row mbox" style="margin-bottom:6px"><input class="input mq" size="6" placeholder="品质" value="${esc(q)}">
-    <input class="input ms" size="7" placeholder="SCU" value="${esc(s)}"><span class="faint">品质 · SCU</span></div>`;
-}
-function mixInit() {
-  $("#mboxes").innerHTML = mixBoxRow() + mixBoxRow();
-  $("#madd").onclick = () => $("#mboxes").insertAdjacentHTML("beforeend", mixBoxRow());
-  $("#mgo").onclick = mixGo;
-  $("#mix").addEventListener("keydown", (e) => { if (e.key === "Enter") mixGo(); });
-}
-function mixPresets(list) {
-  const el = $("#mixpre");
-  if (!el) return;
-  const btns = [];
-  list.forEach((m) => {
-    if (!m.steps.length) btns.push({ m, q: "", text: `${m.zh} ${m.scu} SCU` });
-    m.steps.slice(-2).forEach((st) => btns.push({ m, q: st.q, text: `${m.zh} ${m.scu} SCU → ≥${st.q}（${st.text}）` }));   // 只列最高两档
-  });
-  el.innerHTML = btns.length ? `<span class="faint">此蓝图：</span>` + btns.map((b, i) => `<button class="btn" data-i="${i}" style="font-size:12.5px;padding:5px 9px">${esc(b.text)}</button>`).join("") : "";
-  el.onclick = (e) => {
-    const b = e.target.closest("[data-i]");
-    if (!b) return;
-    const p = btns[+b.dataset.i];
-    $("#mneed").value = p.m.scu; $("#mtarget").value = p.q; $("#mcount").value = 1;
-    document.querySelector("#mboxes .mq")?.focus();
-  };
-}
-async function mixGo() {
-  const num = (id) => parseFloat($(id).value) || 0;
-  const need = num("#mneed") * Math.max(1, Math.min(6, Math.round(num("#mcount")) || 1));
-  const boxes = [...document.querySelectorAll("#mboxes .mbox")].map((r) => [r.querySelector(".mq").value.trim(), r.querySelector(".ms").value.trim()]).filter(([q, s]) => q && s);
-  const r = await api("craft_mix", { need, target: num("#mtarget"), margin: num("#mmargin"), boxes });
-  if (!r.ok) { $("#mout").innerHTML = `<p class="bad">${esc(r.msg)}</p>`; return; }
-  const goal = r.goal;
-  $("#mout").innerHTML = `<p style="margin:0 0 8px"><b>${esc(r.msg)}</b></p>
-    <table class="t"><tr><th>投料顺序</th><th class="n">品质</th><th class="n">现有</th><th class="n">投入</th></tr>
-    ${r.plan.map((p, i) => `<tr><td>${i + 1}${goal && p.q >= goal ? " · 高品质" : ""}</td><td class="n">${p.q}</td><td class="n">${+p.have.toFixed(3)}</td><td class="n money">${p.use > 0 ? +p.use.toFixed(3) : "不投入"}</td></tr>`).join("")}</table>
-    <p class="faint" style="margin:8px 0 0;font-size:12.5px">${goal ? "先投入低品质，再投入高品质；投入后确认制造机显示的品质再开始制造。" : "合并：多箱材料一起投入，开始制造后立即取消，材料按混合后的品质整箱退回（当前游戏版本的机制，建议先用少量测试）。"}</p>`;
-}
 function openCraft(key) { state.craftKey = key; state.craftJump = key; if (page === "craft") renderPage(); else location.hash = "#craft"; }
 
 // ================================================================ 导航

@@ -1,7 +1,7 @@
 """制造与目标规划任务模块（Task: Goals, Crafting & Wikelo Exchanges）
 
 专职处理：
-1. 制造查询、分类检索、槽位结构化解析、属性计算与混料算法的旧壳（用例已搬到 tasks/crafting.py）；
+1. 制造查询、分类检索、槽位结构化解析、属性计算的旧壳（用例已搬到 tasks/crafting.py）；
 2. 目标规划（联动库存、计算材料缺口、市价估算、目标材料扣减及直接入库）；
 3. Wikelo 特殊兑换搜索与材料需求解析的旧壳（用例已搬到 tasks/wikelo.py）；
 4. 采矿/悬停识别等模块所需的目标材料缺口判定与标记 (_goal_for, _mark_goal_lines 等)。
@@ -383,10 +383,6 @@ def craft_stats(key="", qualities=None):
     return _crafting_uc.craft_stats(key, qualities)
 
 
-def craft_mix(need=0, target=0, margin=2, boxes=()):
-    return _crafting_uc.craft_mix(need, target, margin, boxes)
-
-
 __all__ = [
     # 状态与缓存
     "_SHORT",
@@ -414,7 +410,6 @@ __all__ = [
     "craft_browse",
     "craft_detail",
     "craft_stats",
-    "craft_mix",
     # 维科洛兑换
     "wikelo_search",
     "wikelo_detail",

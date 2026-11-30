@@ -159,6 +159,5 @@ def present_detail(f):
     return {
         "key": f["key"],
         "text": text,
-        "mix": f["mix"],
         **present_struct(f["struct"]),
     }

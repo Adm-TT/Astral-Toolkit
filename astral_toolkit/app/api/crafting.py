@@ -28,15 +28,10 @@ def craft_stats(**kw):
     return _uc.craft_stats(**kw)
 
 
-def craft_mix(**kw):
-    return _uc.craft_mix(**kw)
-
-
 ROUTES = {
     "craft_effect": craft_effect,
     "craft_search": craft_search,
     "craft_browse": craft_browse,
     "craft_detail": craft_detail,
     "craft_stats": craft_stats,
-    "craft_mix": craft_mix,
 }

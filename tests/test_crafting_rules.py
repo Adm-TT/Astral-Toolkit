@@ -1,6 +1,6 @@
 """制造纯规则（CR-B2）的纯度和注入测试。
 
-只测新拆出的 labels / classify / materials / quality / mix / listing / reverse：
+只测新拆出的 labels / classify / materials / quality / listing / reverse：
 不碰库、不碰文件、不碰汉化包，也不重复黄金测试已经锁住的旧接口输出。
 """
 
@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from astral_toolkit.contracts.crafting import classify, labels, materials, quality
-from astral_toolkit.crafting import listing, mix, reverse
+from astral_toolkit.crafting import listing, reverse
 
 
 def _bp(n, z, g, t, s, u, m, sec, d, slots, src=None, nsrc=0):
@@ -237,7 +237,7 @@ def test_quality_rules_are_pure_and_injected(monkeypatch):
     ]
 
 
-def test_material_and_mix_rules_are_pure_and_injected(monkeypatch):
+def test_material_rules_are_pure_and_injected(monkeypatch):
     _block_io(monkeypatch)
 
     assert materials.needs(STATS_BP, "OreA") == [(5, 1), (2, 1)]
@@ -267,32 +267,6 @@ def test_material_and_mix_rules_are_pure_and_injected(monkeypatch):
         (GATED_BP, 4, 500),
     ]
     assert used == ["OreA", "OreA", "OreA"]
-
-    res = mix.mix_plan(10, 900, [(1000, 10), (800, 10)])
-    assert res["ok"] is True
-    assert res["goal"] == 902.0
-    assert [(p["q"], p["have"]) for p in res["plan"]] == [
-        (800.0, 10.0),
-        (1000.0, 10.0),
-    ]
-    # 低品质料最多能用 4.9，_floor3 往下取到 0.001 → 4.899，剩下的用高品质料补
-    assert [p["use"] for p in res["plan"]] == [4.899, 5.101]
-    assert abs(res["avg"] - 902.02) < 1e-9
-    assert res["total"] == 10.0
-    assert res["high"] == 5.101
-    assert res["best"] == 1000.0
-    assert res["msg"] == "按 902 混合：平均 902.0，高品质材料 5.101 SCU（占 51%）"
-
-    assert mix.mix_targets(GATED_BP, _mat_zh) == [
-        {
-            "slot": "核心",
-            "material": "OreA",
-            "zh": "注入矿A",
-            "scu": 4,
-            "min": 500,
-            "steps": [{"q": 500, "text": "能量格 +1"}],
-        }
-    ]
 
 
 def test_listing_reverse_and_classify_rules_are_pure(monkeypatch):

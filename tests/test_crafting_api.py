@@ -20,7 +20,6 @@ _EXPECTED_ROUTES = {
     "craft_browse": "astral_toolkit.app.api.crafting",
     "craft_detail": "astral_toolkit.app.api.crafting",
     "craft_stats": "astral_toolkit.app.api.crafting",
-    "craft_mix": "astral_toolkit.app.api.crafting",
     "wikelo_search": "astral_toolkit.app.api.wikelo",
     "wikelo_detail": "astral_toolkit.app.api.wikelo",
 }
@@ -78,19 +77,6 @@ def test_crafting_api_matches_legacy(monkeypatch):
             qualities={0: 600},
         )
         _assert_same(api_crafting.craft_stats, G.craft_stats, key="没有这个蓝图")
-        _assert_same(
-            api_crafting.craft_mix,
-            G.craft_mix,
-            need=2,
-            target=600,
-            margin=1,
-            boxes=[[500, 1], [1000, 2]],
-        )
-        _assert_same(
-            api_crafting.craft_mix,
-            G.craft_mix,
-            boxes=[["不是数字", "1"]],
-        )
 
 
 def test_wikelo_api_matches_legacy(monkeypatch):

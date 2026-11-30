@@ -51,15 +51,6 @@ QUALITY_NAMES = (
     "字符串槽0品质750",
 )
 CURVE_QUALITIES = (0, 1, 250, 500, 750, 999, 1000, 1001)
-MIX_SCENARIOS = [
-    ("合箱", 0, 0, 2, []),
-    ("正常混合", 10, 700, 2, [[600, 5], [900, 10]]),
-    ("多箱混合", 0, 800, 2, [[500, 3], [950, 2], [700, 4]]),
-    ("材料不足", 50, 700, 2, [[600, 5]]),
-    ("目标过高", 5, 1000, 0, [[999, 5]]),
-    ("非数字", 1, 1, 2, [["abc", 1]]),
-    ("空串", 1, 1, 2, [["", 3]]),
-]
 CRAFT_TEXT_CASES = [
     [
         {"slot": "框架", "q": 858},
@@ -106,12 +97,6 @@ def call_craft_stats(key="", qualities=None):
     from astral_toolkit.tasks import goals
 
     return goals.craft_stats(key=key, qualities=qualities)
-
-
-def call_craft_mix(need=0, target=0, margin=2, boxes=()):
-    from astral_toolkit.tasks import goals
-
-    return goals.craft_mix(need=need, target=target, margin=margin, boxes=boxes)
 
 
 def call_wikelo_search(q=""):
@@ -166,12 +151,6 @@ def call_craft_slots(bp):
     from astral_toolkit.crafting import crafting
 
     return crafting.craft_slots(bp)
-
-
-def call_mix_targets(bp):
-    from astral_toolkit.crafting import crafting
-
-    return crafting.mix_targets(bp)
 
 
 def call_laser(key, quality=500):
@@ -565,7 +544,6 @@ def _collect_craft_details(items, picked, keys):
                 f"craft_stats.{key}.{case_name}",
                 lambda key=key, qualities=qualities: call_craft_stats(key, qualities),
             )
-        _record(items, f"mix_targets.{key}", lambda bp=bp: call_mix_targets(bp))
         _record(items, f"craft_slots.{key}", lambda bp=bp: call_craft_slots(bp))
 
     missing = _missing_key(set(keys), "__CR_B0_MISSING_BLUEPRINT__")
@@ -580,19 +558,7 @@ def _collect_craft_details(items, picked, keys):
         f"craft_stats.{missing}.None",
         lambda: call_craft_stats(missing, None),
     )
-    _record(items, f"mix_targets.{missing}", lambda: None)
     _record(items, f"craft_slots.{missing}", lambda: call_craft_slots(None))
-
-
-def _collect_craft_mix(items):
-    for name, need, target, margin, boxes in MIX_SCENARIOS:
-        _record(
-            items,
-            f"craft_mix.{name}",
-            lambda need=need, target=target, margin=margin, boxes=boxes: call_craft_mix(
-                need=need, target=target, margin=margin, boxes=boxes
-            ),
-        )
 
 
 def _collect_minerals(items, minerals):
@@ -881,7 +847,6 @@ def collect() -> dict[str, Any]:
         _collect_craft_search(items, picked)
         _collect_craft_browse(items, minerals)
         _collect_craft_details(items, picked, keys)
-        _collect_craft_mix(items)
         _collect_minerals(items, minerals)
         _collect_quality_hints(items, minerals)
         _collect_curve_value(items, picked, keys)

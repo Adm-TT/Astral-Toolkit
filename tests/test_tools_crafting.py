@@ -1,37 +1,6 @@
-"""制造：蓝图、混料、目标缺口（从 test_tools.py 拆出，CL-C3）"""
+"""制造：蓝图、目标缺口（从 test_tools.py 拆出，CL-C3）"""
 
 import pytest
-
-
-def test_mix_plan_matches_guide_example():
-    """攻略图里的例子：S1 绿柱石 0.14 SCU，860 的低料 + 967 的高料，按 902 混 → 低 0.085 + 高 0.055，高料占 39%"""
-    from astral_toolkit.crafting import mix as c
-
-    r = c.mix_plan(0.14, 900, [(860, 1), (967, 1)])
-    assert r["ok"] and r["goal"] == 902
-    assert [(p["q"], p["use"]) for p in r["plan"]] == [(860, 0.085), (967, 0.055)]
-    assert r["avg"] >= 902 and round(r["high"] / 0.14, 2) == 0.39
-    # 到不了、料不够、合箱
-    assert not c.mix_plan(0.14, 980, [(860, 1), (967, 1)])["ok"]
-    assert "材料不足" in c.mix_plan(2, 900, [(860, 1)])["msg"]
-    m = c.mix_plan(0, 0, [(860, 1.0), (967, 0.2), (860, 0.5)])
-    assert (
-        m["ok"]
-        and abs(m["avg"] - (860 * 1.5 + 967 * 0.2) / 1.7) < 1e-9
-        and len(m["plan"]) == 2
-    )
-
-
-def test_mix_targets_from_blueprint():
-    from astral_toolkit import crafting as c
-
-    bp = next((b for b in c.blueprints() if b["n"] == "QuadraCell"), None)
-    if bp is None:
-        import pytest
-
-        pytest.skip("没有制造数据")
-    beryl = next(m for m in c.mix_targets(bp) if m["material"] == "Beryl")
-    assert beryl["scu"] == 0.14 and beryl["steps"][-1]["q"] == 900
 
 
 def test_craft_blueprint_dictionary():

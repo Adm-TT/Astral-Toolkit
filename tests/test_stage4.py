@@ -122,7 +122,6 @@ _OLD_API_NAMES = [
     "craft_browse",
     "craft_detail",
     "craft_effect",
-    "craft_mix",
     "craft_search",
     "craft_slots_for",
     "craft_stats",

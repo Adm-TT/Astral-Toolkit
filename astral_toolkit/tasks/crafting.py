@@ -12,7 +12,6 @@ from ..crafting.crafting import (
     header,
     mat_summary,
     material_zh,
-    mix_targets,
     name_parts,
     quality_hints,
     search as _craft_search,
@@ -23,7 +22,6 @@ from ..crafting.crafting import (
 from ..crafting.crafting import item_tags
 from ..contracts.crafting.labels import spec_tags, weight_zh
 from ..crafting.listing import named
-from ..crafting.mix import mix_plan
 from ..contracts.crafting.quality import laser_total
 from ..mining.data import best_price
 from ..mining.locations import where, zh_name
@@ -191,7 +189,6 @@ def blueprint_detail(key=""):
         "key": bp_key(bp),
         "text": text,
         "note": note,
-        "mix": mix_targets(bp),
         "struct": struct_facts(bp, note),
     }
 
@@ -203,17 +200,6 @@ def craft_stats(key="", qualities=None):
         return {"error": "未找到此蓝图"}
     qs = qualities or {}
     return {"stats": stats(bp, qs), "slots": effect(bp, qs)}
-
-
-def craft_mix(need=0, target=0, margin=2, boxes=()):
-    """混料计算器：boxes = [[品质, SCU], …]"""
-    try:
-        rows = [
-            (float(q), float(s)) for q, s in boxes if str(q).strip() and str(s).strip()
-        ]
-    except (TypeError, ValueError):
-        return {"ok": False, "msg": "品质和数量需为数字"}
-    return mix_plan(float(need or 0), float(target or 0), rows, float(margin or 0))
 
 
 def scan_hints(composition):

@@ -12,7 +12,6 @@ from ..contracts.textkeys import blueprint_norm, blueprint_search_norm
 from ..contracts.crafting import labels as _labels
 from . import listing as _listing
 from ..contracts.crafting import materials as _materials
-from . import mix as _mix
 from ..contracts.crafting import quality as _quality
 from . import reverse as _reverse
 
@@ -356,11 +355,6 @@ def curves_for(mineral: str):
 def quality_hints(composition) -> list:
     """扫描联动：[(矿物, 百分比, 品质)] → 每种矿的品质对制造意味着什么（分段门槛最重要，如发电机能量格）"""
     return _quality.quality_hints(composition, curves_for, uses, material_zh)
-
-
-def mix_targets(bp):
-    """这份蓝图里每种矿：要多少 SCU、品质到多少换档（只列分档的属性，连续变化的没有「过线」一说）"""
-    return _mix.mix_targets(bp, material_zh)
 
 
 def solve_slots(bp, mods):

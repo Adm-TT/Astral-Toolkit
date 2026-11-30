@@ -1130,7 +1130,6 @@ _CRAFTING_RULE_FILES = (
     ("contracts/crafting", "classify"),
     ("contracts/crafting", "materials"),
     ("contracts/crafting", "quality"),
-    ("crafting", "mix"),
     ("crafting", "listing"),
     ("crafting", "reverse"),
     ("contracts/crafting", "wikelo_rules"),
@@ -1181,7 +1180,7 @@ def test_crafting_rules_import_stdlib_contracts_or_each_other():
     assert (
         _crafting_rule_bad_imports(
             "import re\nfrom collections import Counter\nfrom ..contracts.crafting import labels\n"
-            "from .mix import mix_plan\nfrom ..contracts.textkeys import blueprint_norm\n",
+            "from .listing import named\nfrom ..contracts.textkeys import blueprint_norm\n",
             pkg,
         )
         == []
@@ -2124,7 +2123,6 @@ _B6_RULE_ROOTS = {
     "_reverse",
     "_classify",
     "_materials",
-    "_mix",
     "_listing",
     "_rules",
 }
@@ -2377,7 +2375,7 @@ def test_crafting_old_names_whitelist():
     ) == {f"{_B6_CRAFTING}.GEAR_ZH"}
     # 两个函数里同一个名字 c 绑到不同模块：各认各的，不串
     two_scopes = (
-        "def f():\n    from astral_toolkit.crafting import mix as c\n    return c.mix_plan\n\n"
+        "def f():\n    from astral_toolkit.crafting import listing as c\n    return c.named\n\n"
         "def g():\n    from astral_toolkit import crafting as c\n    return c.by_key\n"
     )
     assert _b6_old_refs(two_scopes, "astral_toolkit.tasks", all_targets) == set()

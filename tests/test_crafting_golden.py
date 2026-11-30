@@ -649,79 +649,10 @@ _GATED_TEXT = "\n".join(
 )
 
 
-def _mix_weapon():
-    return [
-        {
-            "slot": "枪管",
-            "material": "MineralA",
-            "zh": "矿A",
-            "scu": 5,
-            "min": 1,
-            "steps": [],
-        },
-        {
-            "slot": "枪管",
-            "material": "MineralB",
-            "zh": "矿B",
-            "scu": 3,
-            "min": 1,
-            "steps": [],
-        },
-        {
-            "slot": "线缆",
-            "material": "MineralA",
-            "zh": "矿A",
-            "scu": 2,
-            "min": 1,
-            "steps": [],
-        },
-    ]
-
-
-def _mix_armor():
-    return [
-        {
-            "slot": "镀层",
-            "material": "MineralC",
-            "zh": "矿C",
-            "scu": 2,
-            "min": 1,
-            "steps": [],
-        }
-    ]
-
-
-def _mix_dup(qty):
-    return [
-        {
-            "slot": "核心",
-            "material": "MineralD",
-            "zh": "矿D",
-            "scu": qty,
-            "min": 1,
-            "steps": [],
-        }
-    ]
-
-
-def _mix_gated():
-    return [
-        {
-            "slot": "核心",
-            "material": "MineralA",
-            "zh": "矿A",
-            "scu": 4,
-            "min": 500,
-            "steps": [],
-        }
-    ]
-
-
 def _detail_weapon():
     return {
         "key": "Test Rifle",
         "text": _WEAPON_TEXT,
-        "mix": _mix_weapon(),
         "head": _head_weapon(),
         "slots": _slots_weapon(),
         "mine": [_mine("MineralA"), _mine("MineralB")],
@@ -742,7 +673,6 @@ def _detail_armor():
     return {
         "key": "Test Helmet",
         "text": _ARMOR_TEXT,
-        "mix": _mix_armor(),
         "head": _head_armor(),
         "slots": _slots_armor(),
         "mine": [_mine("MineralC")],
@@ -755,7 +685,6 @@ def _detail_laser():
     return {
         "key": "Hofstede-S2 Mining Laser",
         "text": _LASER_TEXT,
-        "mix": [],
         "head": _head_laser(),
         "slots": _slots_laser(),
         "mine": [],
@@ -768,7 +697,6 @@ def _detail_dup1():
     return {
         "key": "Same Widget#1",
         "text": _DUP1_TEXT,
-        "mix": _mix_dup(1),
         "head": _head_dup1("配方 1/2 · 2 分钟"),
         "slots": _slots_dup(1),
         "mine": [_mine("MineralD")],
@@ -781,7 +709,6 @@ def _detail_dup2():
     return {
         "key": "Same Widget#2",
         "text": _DUP2_TEXT,
-        "mix": _mix_dup(2),
         "head": _head_dup2("配方 2/2 · 3 分钟"),
         "slots": _slots_dup(2),
         "mine": [_mine("MineralD")],
@@ -794,7 +721,6 @@ def _detail_gated():
     return {
         "key": "Gated Component",
         "text": _GATED_TEXT,
-        "mix": _mix_gated(),
         "head": _head_gated(),
         "slots": _slots_gated(),
         "mine": [_mine("MineralA")],
@@ -1454,7 +1380,7 @@ def test_craft_browse_spec_tags_and_filters(monkeypatch):
         G.clear_caches()
 
 
-def test_craft_effect_stats_and_mix(monkeypatch):
+def test_craft_effect_and_stats(monkeypatch):
     _install(monkeypatch)
     try:
         assert G.craft_effect("Test Rifle", None) == {"slots": [], "total": None}
@@ -1701,56 +1627,6 @@ def test_craft_effect_stats_and_mix(monkeypatch):
                 )
             ],
         }
-
-        assert G.craft_mix(0, 0, 2, []) == {
-            "ok": False,
-            "msg": "需填写每箱材料的品质和数量",
-        }
-        assert G.craft_mix(10, 700, 2, [[600, 5], [900, 10]]) == {
-            "ok": True,
-            "goal": 702.0,
-            "plan": [
-                {"q": 600.0, "have": 5.0, "use": 4.999},
-                {"q": 900.0, "have": 10.0, "use": 5.001},
-            ],
-            "avg": 750.03,
-            "total": 10.0,
-            "high": 5.001,
-            "best": 900.0,
-            "msg": "按 702 混合：平均 750.0，高品质材料 5.001 SCU（占 50%）",
-        }
-        assert G.craft_mix(0, 800, 2, [[500, 3], [950, 2], [700, 4]]) == {
-            "ok": True,
-            "goal": None,
-            "plan": [
-                {"q": 500.0, "have": 3.0, "use": 3.0},
-                {"q": 700.0, "have": 4.0, "use": 4.0},
-                {"q": 950.0, "have": 2.0, "use": 2.0},
-            ],
-            "avg": 6200 / 9,
-            "total": 9.0,
-            "high": 0.0,
-            "best": 6200 / 9,
-            "msg": "全部合并为一箱：9 SCU，品质 688.9",
-        }
-        assert G.craft_mix(50, 700, 2, [[600, 5]]) == {
-            "ok": False,
-            "msg": "材料不足：需要 50 SCU，现有 5 SCU",
-        }
-        assert G.craft_mix(5, 1000, 0, [[999, 5]]) == {
-            "ok": False,
-            "goal": 1000.0,
-            "best": 999.0,
-            "msg": "现有材料最高可混合到 999.0，无法达到 1000：需要更高品质的材料",
-        }
-        assert G.craft_mix(1, 1, 2, [["abc", 1]]) == {
-            "ok": False,
-            "msg": "品质和数量需为数字",
-        }
-        assert G.craft_mix(1, 1, 2, [["", 3]]) == {
-            "ok": False,
-            "msg": "需填写每箱材料的品质和数量",
-        }
     finally:
         G.clear_caches()
 
@@ -1795,10 +1671,6 @@ def test_crafting_helpers(monkeypatch):
             ),
         ]
         assert C.stats(WEAPON, {0: 500, 1: 1000}) == _stats_weapon_mixed()
-
-        assert C.mix_targets(WEAPON) == _mix_weapon()
-        assert C.mix_targets(LASER) == []
-        assert C.mix_targets(GATED) == _mix_gated()
 
         assert C.craft_slots(WEAPON) == [
             {
