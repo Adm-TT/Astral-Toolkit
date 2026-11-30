@@ -11,3 +11,6 @@ rich==15.0.0
 markdown-it-py==4.3.0
 mdurl==0.1.2
 Pygments==2.21.0
+# 测试：状态机随机测试（新库存规则层；老大 2026-11-26 同意，只在测试里用，不进安装包）
+hypothesis==6.170.24
+sortedcontainers==2.4.0

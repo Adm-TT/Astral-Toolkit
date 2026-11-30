@@ -54,7 +54,7 @@ id = "app-no-domain"
 name = "界面层（app，含 api / presenters / overlay）不直接调领域层"
 type = "forbidden"
 source_modules = ["astral_toolkit.app"]
-forbidden_modules = ["astral_toolkit.mining", "astral_toolkit.navigation", "astral_toolkit.crafting", "astral_toolkit.trade"]
+forbidden_modules = ["astral_toolkit.mining", "astral_toolkit.navigation", "astral_toolkit.crafting", "astral_toolkit.trade", "astral_toolkit.inventory"]
 allow_indirect_imports = true
 
 # 领域层不 import 界面（app）
@@ -62,7 +62,7 @@ allow_indirect_imports = true
 id = "domain-no-ui"
 name = "领域层不碰界面（app）"
 type = "forbidden"
-source_modules = ["astral_toolkit.mining", "astral_toolkit.navigation", "astral_toolkit.crafting", "astral_toolkit.trade"]
+source_modules = ["astral_toolkit.mining", "astral_toolkit.navigation", "astral_toolkit.crafting", "astral_toolkit.trade", "astral_toolkit.inventory"]
 forbidden_modules = ["astral_toolkit.app"]
 allow_indirect_imports = true
 
@@ -71,7 +71,7 @@ allow_indirect_imports = true
 id = "domain-no-tasks"
 name = "领域层不往上调业务层（tasks）"
 type = "forbidden"
-source_modules = ["astral_toolkit.mining", "astral_toolkit.navigation", "astral_toolkit.crafting", "astral_toolkit.trade"]
+source_modules = ["astral_toolkit.mining", "astral_toolkit.navigation", "astral_toolkit.crafting", "astral_toolkit.trade", "astral_toolkit.inventory"]
 forbidden_modules = ["astral_toolkit.tasks"]
 allow_indirect_imports = true
 
@@ -126,3 +126,12 @@ ignore_imports = [
     "astral_toolkit.trade.console -> astral_toolkit.crafting.stockplaces",
     "astral_toolkit.trade.inspector -> astral_toolkit.crafting.crafting",
 ]
+
+# 新库存的领域层（2026-11-30 新库存 PR2）：只放规则，不引用别的领域、业务层、界面、存储、网络
+[[tool.importlinter.contracts]]
+id = "inventory-independent"
+name = "新库存领域层（inventory）只用自己和标准库"
+type = "forbidden"
+source_modules = ["astral_toolkit.inventory"]
+forbidden_modules = ["astral_toolkit.mining", "astral_toolkit.navigation", "astral_toolkit.crafting", "astral_toolkit.trade", "astral_toolkit.tasks", "astral_toolkit.app", "astral_toolkit.infrastructure", "astral_toolkit.gamedata", "astral_toolkit.update"]
+allow_indirect_imports = true
