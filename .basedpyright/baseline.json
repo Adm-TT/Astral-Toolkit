@@ -2652,14 +2652,6 @@
             {
                 "code": "reportMissingImports",
                 "range": {
-                    "startColumn": 15,
-                    "endColumn": 21,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportMissingImports",
-                "range": {
                     "startColumn": 11,
                     "endColumn": 17,
                     "lineCount": 1
