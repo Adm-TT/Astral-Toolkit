@@ -13,6 +13,7 @@ from ..contracts.crafting import labels as _labels
 from . import listing as _listing
 from ..contracts.crafting import materials as _materials
 from ..contracts.crafting import quality as _quality
+from ..core.i18n import material_zh
 from . import reverse as _reverse
 
 # 旧名字：只留给还冻着的调用方，别处一律从纯规则文件拿（test_runtime_arch 管着）
@@ -131,12 +132,6 @@ def data():
 
 def blueprints():
     return data()["blueprints"]
-
-
-def material_zh(name: str) -> str:
-    from ..core.i18n import mineral_zh
-
-    return _labels.ITEM_ZH.get(name) or mineral_zh(name)
 
 
 def _keys():

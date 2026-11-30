@@ -11,7 +11,6 @@ from ..crafting.crafting import (
     effect,
     header,
     mat_summary,
-    material_zh,
     name_parts,
     quality_hints,
     search as _craft_search,
@@ -20,6 +19,7 @@ from ..crafting.crafting import (
     variant_note,
 )
 from ..crafting.crafting import item_tags
+from ..core.i18n import material_zh
 from ..contracts.crafting.labels import spec_tags, weight_zh
 from ..crafting.listing import named
 from ..contracts.crafting.quality import laser_total

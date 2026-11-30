@@ -84,7 +84,6 @@ source_modules = ["astral_toolkit.mining"]
 forbidden_modules = ["astral_toolkit.navigation", "astral_toolkit.crafting", "astral_toolkit.trade"]
 allow_indirect_imports = true
 ignore_imports = [
-    "astral_toolkit.mining.laser -> astral_toolkit.crafting.crafting",
     "astral_toolkit.mining.mining_area -> astral_toolkit.navigation.halo",
     "astral_toolkit.mining.mining_area -> astral_toolkit.navigation.navigate",
 ]

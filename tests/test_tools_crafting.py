@@ -74,6 +74,7 @@ def test_craft_filter_by_mineral_and_item_hud_expires(monkeypatch):
     from astral_toolkit import crafting
     from astral_toolkit.tasks import goals as t_goals, trade as t_trade
     from astral_toolkit.app import hud_state
+    from astral_toolkit.core import i18n
 
     if not crafting.blueprints():
         pytest.skip("没有制造数据")
@@ -102,7 +103,7 @@ def test_craft_filter_by_mineral_and_item_hud_expires(monkeypatch):
             and r["mat"]["en"] == mat
             and r["mat"]["count"] == s["count"]
         )
-        zh = crafting.material_zh(mat)
+        zh = i18n.material_zh(mat)
         assert all(zh in x["need"] for x in r["rows"])
         assert sum(1 for x in r["rows"] if "ok" in x) <= s["gated"]
         assert (
